@@ -350,10 +350,10 @@ async function constructServer(moduleDefs) {
               matchID,
             } = require('@neteasecloudmusicapienhanced/unblockmusic-utils')
             logger.info('Starting unblock(uses general unblock):', req.query.id)
-                        const result = await matchID(req.query.id, 'unm')
+                        const result = await matchID(req.query.id)
             if (result.data && result.data.url) {
               song.url = result.data.url
-              song.freeTrialInfo = null
+  song.freeTrialInfo = null
               let unblockHost = ''
               try {
                 unblockHost = new URL(song.url).hostname
