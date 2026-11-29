@@ -212,14 +212,26 @@ async function constructServer(moduleDefs) {
           ? { 'Access-Control-Allow-Origin': corsAllowOrigin }
           : {}),
         ...(shouldSetVaryHeader ? { Vary: 'Origin' } : {}),
-        'Access-Control-Allow-Headers': 'X-Requested-With,Content-Type',
+        'Access-Control-Allow-Headers': 'X-Requested-With,Content-Type,x-api-key',
         'Access-Control-Allow-Methods': 'PUT,POST,GET,DELETE,OPTIONS',
         'Content-Type': 'application/json; charset=utf-8',
       })
     }
     req.method === 'OPTIONS' ? res.status(204).end() : next()
   })
-
+  /**
+     * API Key Gate
+        * Optional: only enforced when API_KEY is set (non-empty).
+           * OPTIONS requests always pass through without a key (preflight).
+              */
+    app.use((req, res, next) => {
+          if (req.method === 'OPTIONS') return next()
+          const apiKey = process.env.API_KEY
+      if (!apiKey) return next()
+      if (req.headers['x-api-key'] === apiKey) return next()
+      return res.status(401).json({ code: 401, message: 'invalid api key' })
+    })
+  
   /**
    * Cookie Parser
    */
