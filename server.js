@@ -262,7 +262,9 @@ async function constructServer(moduleDefs) {
   /**
    * Cache
    */
-  app.use(cache('2 minutes', (_, res) => res.statusCode === 200))
+  app.use(
+    cache('2 minutes', (req, res) => req.method === 'GET' && res.statusCode === 200),
+  )
 
   /**
    * Special Routers
