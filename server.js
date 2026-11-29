@@ -204,7 +204,6 @@ async function constructServer(moduleDefs) {
       const corsAllowOrigin = getCorsAllowOrigin(
         allowOrigins,
         req.headers.origin,
-      )
       const shouldSetVaryHeader = corsAllowOrigin && corsAllowOrigin !== '*'
       res.set({
         'Access-Control-Allow-Credentials': true,
@@ -221,14 +220,41 @@ async function constructServer(moduleDefs) {
   })
   /**
      * API Key Gate
-        * Optional: only enforced when API_KEY is set (non-empty).
-           * OPTIONS requests always pass through without a key (preflight).
-              */
+   * Optional: only enforced when API_KEYS or API_KEY is set (non-empty).
+  * API_KEYS is a comma-separated list of name:key pairs, e.g.
+  * 'wodemac:aaa,huangmao:bbb,space:ccc'. On a match, the matched name
+  * is set on req.apiKeyName. Falls back to the single API_KEY when
+  * API_KEYS is unset or empty.
+  * OPTIONS requests always pass through without a key (preflight).
+  */
     app.use((req, res, next) => {
           if (req.method === 'OPTIONS') return next()
-          const apiKey = process.env.API_KEY
-      if (!apiKey) return next()
-      if (req.headers['x-api-key'] === apiKey) return next()
+          const apiKeys = (process.env.API_KEYS || '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean)
+  .map((entry) => {
+        const separatorIndex = entry.indexOf(':')
+        if (separatorIndex === -1) return null
+        return {
+          name: entry.slice(0, separatorIndex).trim(),
+          key: entry.slice(separatorIndex + 1).trim(),
+        }
+      })
+      .filter(Boolean)
+    if (apiKeys.length > 0) {
+      const matched = apiKeys.find(
+        (entry) => req.headers['x-api-key'] === entry.key,
+      )
+      if (matched) {
+        req.apiKeyName = matched.name
+        return next()
+      }
+      return res.status(401).json({ code: 401, message: 'invalid api key' })
+    }
+      const apiKey = process.env.API_KEY
+    if (!apiKey) return next()
+    if (req.headers['x-api-key'] === apiKey) return next()
       return res.status(401).json({ code: 401, message: 'invalid api key' })
     })
   
