@@ -348,10 +348,32 @@ async function constructServer(moduleDefs) {
               matchID,
             } = require('@neteasecloudmusicapienhanced/unblockmusic-utils')
             logger.info('Starting unblock(uses general unblock):', req.query.id)
-            const result = await matchID(req.query.id)
-            song.url = result.data.url
-            song.freeTrialInfo = null
-            logger.info('Unblock success! url:', song.url)
+                        const result = await matchID(req.query.id, 'unm')
+            if (result.data && result.data.url) {
+              song.url = result.data.url
+              song.freeTrialInfo = null
+              let unblockHost = ''
+              try {
+                unblockHost = new URL(song.url).hostname
+              } catch (e) {
+                unblockHost = ''
+              }
+              logger.info(
+                'Unblock success! source:',
+                result.data.source,
+                'host:',
+                unblockHost,
+                'url:',
+                song.url
+              )
+            } else {
+              // 解灰失败：保留网易云原本的响应（试听片段 + 原本的 freeTrialInfo），不要破坏正常字段
+              logger.info(
+                'Unblock failed, keeping original response:',
+                req.query.id,
+                result.message
+              )
+            }
           }
           if (song.url && song.url.includes('kuwo')) {
             const proxy = process.env.PROXY_URL
