@@ -204,6 +204,7 @@ async function constructServer(moduleDefs) {
       const corsAllowOrigin = getCorsAllowOrigin(
         allowOrigins,
         req.headers.origin,
+      )
       const shouldSetVaryHeader = corsAllowOrigin && corsAllowOrigin !== '*'
       res.set({
         'Access-Control-Allow-Credentials': true,
